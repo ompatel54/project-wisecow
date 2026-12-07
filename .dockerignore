@@ -1,0 +1,6 @@
+tls/
+.git/
+.github/
+.env
+*.key
+*.pem
