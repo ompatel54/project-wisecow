@@ -69,14 +69,18 @@ jobs:
             --region $AWS_REGION \
             --name $EKS_CLUSTER_NAME
 
-      - name: Deploy to EKS
+      - name: Deploy Kubernetes resources
         env:
-          REGISTRY: ${{ steps.login-ecr.outputs.registry }}
-          IMAGE_TAG: ${{ github.sha }}
+          IMAGE_URI: ${{ steps.login-ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:${{ github.sha }}
         run: |
-          kubectl set image deployment/$DEPLOYMENT_NAME \
-            $CONTAINER_NAME=$REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG \
-            -n default
+          # Update the image in the Deployment manifest
+          sed -i "s|\(^[[:space:]]*image: *\).*|\1$IMAGE_URI|" deployment.yml
 
-          kubectl rollout status deployment/$DEPLOYMENT_NAME \
+          # Apply all Kubernetes resources
+          kubectl apply -f deployment.yml
+          kubectl apply -f service.yml
+          kubectl apply -f ingress.yml
+
+          # Wait for successful deployment
+          kubectl rollout status deployment/wisecow \
             -n default --timeout=180s
